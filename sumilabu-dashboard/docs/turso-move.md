@@ -142,7 +142,7 @@ Prisma 6 with `@prisma/adapter-libsql` and `@libsql/client` (HTTP), not plain
 
 ## Rollback
 
-- Within the first hours: `pnpm dlx vercel@latest rollback` in
+- Within the first hours: `pnpm dlx vercel@54.20.1 rollback` in
   `sumilabu-dashboard/` puts the previous deployment (Neon) back at once. Any
   board write made on Turso since the move is then missing on Neon:
   `scripts/neon-to-turso.mjs --back --since <time>` copies tickets, settings

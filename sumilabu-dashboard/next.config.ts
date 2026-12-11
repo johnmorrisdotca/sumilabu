@@ -16,6 +16,20 @@ export const OTHER_HOSTS = ["sumilabu.com", "www.sumilabu.com", "api.sumilabu.co
 export const NOT_TOKEN_API = "/:path((?!api/(?!auth/)).*)";
 
 const nextConfig: NextConfig = {
+  poweredByHeader: false,
+  async headers() {
+    return [{
+      source: "/:path*",
+      headers: [
+        // App Router hydration and the scorecard's view restore use inline scripts.
+        { key: "Content-Security-Policy", value: "frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'" },
+        { key: "X-Frame-Options", value: "DENY" },
+        { key: "X-Content-Type-Options", value: "nosniff" },
+        { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+        { key: "Permissions-Policy", value: "camera=(), geolocation=(), microphone=()" },
+      ],
+    }];
+  },
   async redirects() {
     return OTHER_HOSTS.map((host) => ({
       source: NOT_TOKEN_API,

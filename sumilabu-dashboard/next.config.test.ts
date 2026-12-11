@@ -20,3 +20,17 @@ describe("pages live on app.sumilabu.com", () => {
     for (const path of ["/api/v1/projects/umakuma/tickets", "/api/device-stats", "/api/health", "/api/openapi.json"]) expect(matches(path), path).toBe(false);
   });
 });
+
+it("adds security headers to pages and API responses", async () => {
+  const [rule] = await nextConfig.headers!();
+  expect(rule.source).toBe("/:path*");
+  const headers = new Map(rule.headers.map(({ key, value }) => [key, value]));
+  expect(headers.get("Content-Security-Policy")?.split("; ")).toEqual([
+    "frame-ancestors 'none'", "object-src 'none'", "base-uri 'self'", "form-action 'self'",
+  ]);
+  expect(headers.get("X-Frame-Options")).toBe("DENY");
+  expect(headers.get("X-Content-Type-Options")).toBe("nosniff");
+  expect(headers.get("Referrer-Policy")).toBe("strict-origin-when-cross-origin");
+  expect(headers.get("Permissions-Policy")).toBe("camera=(), geolocation=(), microphone=()");
+  expect(nextConfig.poweredByHeader).toBe(false);
+});
