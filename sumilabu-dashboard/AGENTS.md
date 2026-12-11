@@ -590,7 +590,7 @@ had already run, that is fine: the change was additive and the old code
 ignores the new column.
 
 **Rolling back** (needs a logged-in Vercel CLI on your machine, or
-`--token`): `pnpm dlx vercel@54.20.1 rollback` in this folder returns the
+`--token`): `pnpm dlx vercel@68.6.0 rollback` in this folder returns the
 domains to the deployment before the live one — which is exactly why the
 prune keeps one previous. `vercel promote <url>` moves them to any deployment
 that still exists. Then fix forward on `main`; a rollback is not a release.

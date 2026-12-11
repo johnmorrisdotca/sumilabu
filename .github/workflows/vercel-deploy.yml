@@ -107,7 +107,7 @@ jobs:
           DIRECT_URL: postgresql://build:build@127.0.0.1:6531/build
 
       - name: Install Vercel CLI
-        run: npm install --global vercel@54.20.1
+        run: npm install --global --ignore-scripts vercel@68.6.0
 
       - name: Pull Vercel environment information
         run: vercel pull --yes --environment=production --token=${{ secrets.VERCEL_TOKEN }}

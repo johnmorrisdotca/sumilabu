@@ -20,7 +20,7 @@ DRY_RUN=false
 if command -v vercel >/dev/null 2>&1; then
   VERCEL=(vercel)
 else
-  VERCEL=(pnpm dlx vercel@54.20.1)
+  VERCEL=(pnpm dlx vercel@68.6.0)
 fi
 # macOS bash 3.2 treats an empty array as unset under `set -u`; the `+` form is how it is expanded safely.
 TOKEN_ARG=()
