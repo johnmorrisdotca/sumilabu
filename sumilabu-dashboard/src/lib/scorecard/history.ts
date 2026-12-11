@@ -91,7 +91,8 @@ export const prismaHistoryStore: HistoryStore = {
     const out: Record<string, RunFigures> = {};
     for (const row of rows) {
       const at = row.generatedAt.toISOString();
-      (out[at] ??= {})[row.itemId] = { name: row.name, figures: readFigures(parseJson(row.figures)) };
+      out[at] ??= {};
+      out[at][row.itemId] = { name: row.name, figures: readFigures(parseJson(row.figures)) };
     }
     return out;
   },

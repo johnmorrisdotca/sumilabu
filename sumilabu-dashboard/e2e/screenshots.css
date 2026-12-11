@@ -1,0 +1,4 @@
+/* The fixture's upload date is fixed, but the server reports its age at the time of the run. */
+[data-testid="scorecard-age"] {
+  display: none;
+}

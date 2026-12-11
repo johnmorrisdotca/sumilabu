@@ -42,12 +42,15 @@ export function HeartbeatRadar({ deviceId, status, timeline }: HeartbeatRadarPro
     <div>
       <div className="relative flex gap-0.5">
         {timeline.map((slot, slotIndex) => (
-          <div
+          <button
             key={`${deviceId}-${slotIndex}`}
-            className={`h-5 flex-1 min-w-[4px] rounded-full border cursor-pointer transition-opacity ${slot.hasPing ? "border-emerald-300 bg-emerald-500" : status === "offline" ? "border-red-200 bg-red-300" : "border-amber-200 bg-amber-300"} ${slotIndex !== active ? "opacity-40" : ""}`}
+            type="button"
+            aria-label={`${slot.fromTime} – ${slot.toTime}, ${slot.count} ${slot.count === 1 ? "ping" : "pings"}`}
+            aria-pressed={pinned === slotIndex}
+            className={`h-5 flex-1 min-w-[4px] rounded-full border cursor-pointer transition-opacity focus-visible:outline-2 focus-visible:outline-stone-800 ${slot.hasPing ? "border-emerald-300 bg-emerald-500" : status === "offline" ? "border-red-200 bg-red-300" : "border-amber-200 bg-amber-300"} ${slotIndex !== active ? "opacity-40" : ""}`}
             onMouseEnter={() => setHovered(slotIndex)}
             onMouseLeave={() => setHovered(null)}
-            onClick={() => setPinned(pinned === slotIndex ? null : slotIndex)}
+            onClick={() => setPinned((current) => current === slotIndex ? null : slotIndex)}
           />
         ))}
       </div>

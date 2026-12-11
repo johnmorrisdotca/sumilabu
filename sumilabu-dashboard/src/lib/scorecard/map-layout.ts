@@ -115,7 +115,9 @@ export function mapLayout(doc: Pick<Scorecard, "items" | "groups" | "apps">): Ma
       const h = HEAD + rows * (PILL_H + PILL_GAP) + PAD;
       boxes.push({ id: g.id, label: g.label, x: MARGIN, y, w: inner, h, tall: false, count: g.items.length });
       const pw = (inner - 2 * PAD - (GRID_COLS - 1) * PILL_GAP) / GRID_COLS;
-      g.items.forEach((item, i) => pill(item.id, g.id, MARGIN + PAD + (i % GRID_COLS) * (pw + PILL_GAP), y + HEAD + Math.floor(i / GRID_COLS) * (PILL_H + PILL_GAP), pw));
+      g.items.forEach((item, i) => {
+        pill(item.id, g.id, MARGIN + PAD + (i % GRID_COLS) * (pw + PILL_GAP), y + HEAD + Math.floor(i / GRID_COLS) * (PILL_H + PILL_GAP), pw);
+      });
       y += h + GAP;
       continue;
     }
@@ -126,7 +128,9 @@ export function mapLayout(doc: Pick<Scorecard, "items" | "groups" | "apps">): Ma
     row.forEach((g, col) => {
       const x = MARGIN + col * (w + GAP);
       boxes.push({ id: g.id, label: g.label, x: r(x), y, w: r(w), h, tall: true, count: g.items.length });
-      g.items.forEach((item, i) => pill(item.id, g.id, x + PAD * 1.6, y + HEAD + i * (PILL_H + PILL_GAP), w - PAD * 3.2));
+      g.items.forEach((item, i) => {
+        pill(item.id, g.id, x + PAD * 1.6, y + HEAD + i * (PILL_H + PILL_GAP), w - PAD * 3.2);
+      });
     });
     y += h + GAP;
   }

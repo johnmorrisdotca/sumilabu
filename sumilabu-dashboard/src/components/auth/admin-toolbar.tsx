@@ -17,7 +17,7 @@ export async function AdminToolbar() {
   const admin = await currentAdmin();
   if (!admin) return null;
   return (
-    <div data-testid="admin-toolbar" className="w-full bg-stone-900 text-xs text-stone-100 print:hidden">
+    <header data-testid="admin-toolbar" className="w-full bg-stone-900 text-xs text-stone-100 print:hidden">
       <div className="mx-auto flex max-w-[110rem] flex-wrap items-center gap-x-3 gap-y-1 px-3 py-1.5 md:px-8">
         <span className="font-semibold uppercase tracking-[0.2em] text-stone-400">SumiLabu</span>
         <ToolbarLinks />
@@ -28,6 +28,6 @@ export async function AdminToolbar() {
           <SignOutButton className="rounded-full border border-stone-600 px-2.5 py-1 text-stone-100 hover:border-stone-300 disabled:opacity-60" />
         </span>
       </div>
-    </div>
+    </header>
   );
 }

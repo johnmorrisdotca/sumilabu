@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/no-explicit-any -- these tests push invalid values into a copy of a typed document on purpose */
+// biome-ignore-all lint/suspicious/noExplicitAny: These tests put invalid values into a copy of a typed document.
 import { describe, expect, it } from "vitest";
 
 import sample from "./fixtures/sample.json";

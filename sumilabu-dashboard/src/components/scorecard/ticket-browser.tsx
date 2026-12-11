@@ -28,8 +28,8 @@ const PRIORITY_TONE: Record<string, string> = {
   high: "bg-amber-400 text-amber-950",
   medium: "bg-amber-100 text-amber-900 dark:bg-amber-900/60 dark:text-amber-100",
   normal: "bg-stone-200 text-stone-700 dark:bg-stone-700 dark:text-stone-100",
-  low: "bg-stone-100 text-stone-500 dark:bg-stone-800 dark:text-stone-400",
-  unset: "bg-stone-100 text-stone-400 dark:bg-stone-800 dark:text-stone-500",
+  low: "bg-stone-100 text-stone-600 dark:bg-stone-800 dark:text-stone-400",
+  unset: "bg-stone-100 text-stone-600 dark:bg-stone-800 dark:text-stone-400",
 };
 const KIND_TONE: Record<string, string> = { bug: "text-red-700 dark:text-red-400", feature: "text-sky-700 dark:text-sky-400", chore: "text-stone-600 dark:text-stone-300", other: "text-violet-700 dark:text-violet-300" };
 
@@ -82,8 +82,9 @@ export function TicketBrowser({ tickets, filters, sort, onChange, nowIso, favour
   const priorities = chipCounts(tickets, filters, nowIso, "priority", ["all", ...TICKET_PRIORITIES]);
   const statuses = chipCounts(tickets, filters, nowIso, "status", ["all", ...TICKET_STATUSES]);
   const selected = shown.find((t) => `${t.itemId}/${t.id}` === openId) ?? null;
+  const Heading = items ? "h2" : "h3";
   const head = (key: TicketListSort["key"], label: string) => (
-    <th scope="col" aria-sort={sort.key === key ? (sort.dir === "asc" ? "ascending" : "descending") : "none"} className="px-1.5 py-2 text-left text-[11px] font-semibold uppercase tracking-[0.04em] text-stone-500 dark:text-stone-400">
+    <th scope="col" aria-sort={sort.key === key ? (sort.dir === "asc" ? "ascending" : "descending") : "none"} className="px-1.5 py-2 text-left text-[11px] font-semibold uppercase tracking-[0.04em] text-stone-600 dark:text-stone-400">
       <button type="button" onClick={() => onChange({ filters, sort: { key, dir: sort.key === key && sort.dir === "asc" ? "desc" : "asc" } })} className="rounded px-1 py-1 uppercase hover:bg-stone-200/70 dark:hover:bg-stone-700">
         {label} <span aria-hidden>{sort.key === key ? (sort.dir === "asc" ? "▲" : "▼") : ""}</span>
       </button>
@@ -92,7 +93,7 @@ export function TicketBrowser({ tickets, filters, sort, onChange, nowIso, favour
 
   return (
     <section className="grid grid-cols-[minmax(0,1fr)] gap-3 rounded-2xl border border-stone-300/80 bg-white/90 p-4 shadow-sm dark:border-stone-700 dark:bg-stone-900/90" data-testid="ticket-browser">
-      <h3 className="text-sm font-semibold">{title} <span className="font-normal text-stone-500 dark:text-stone-400">· {shown.length} of {tickets.length} shown</span></h3>
+      <Heading className="text-sm font-semibold">{title} <span className="font-normal text-stone-500 dark:text-stone-400">· {shown.length} of {tickets.length} shown</span></Heading>
       <div className="grid gap-2" data-testid="ticket-filters">
         <Chips label="Kind" values={["all", ...TICKET_KINDS] as const} value={filters.kind} counts={kinds} onPick={(kind) => set({ kind })} />
         <Chips label="Priority" values={["all", ...TICKET_PRIORITIES] as const} value={filters.priority} counts={priorities} onPick={(priority) => set({ priority })} word={(v) => (v === "all" ? "All" : v === "unset" ? "none set" : v)} />
@@ -134,7 +135,7 @@ export function TicketBrowser({ tickets, filters, sort, onChange, nowIso, favour
                   {head("priority", "Priority")}
                   {head("status", "Status")}
                   {head("age", "Age")}
-                  <th scope="col" className="px-1.5 py-2 text-left text-[11px] font-semibold uppercase tracking-[0.04em] text-stone-500 dark:text-stone-400">Held by</th>
+                  <th scope="col" className="px-1.5 py-2 text-left text-[11px] font-semibold uppercase tracking-[0.04em] text-stone-600 dark:text-stone-400">Held by</th>
                 </tr>
               </thead>
               <tbody>

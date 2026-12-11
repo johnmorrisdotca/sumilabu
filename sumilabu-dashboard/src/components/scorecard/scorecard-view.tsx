@@ -112,17 +112,16 @@ export function ScorecardView({ data, nowIso, favourites: initialFavourites = []
    * only when there was something to apply, so the default order never shows
    * first. A layout effect, so the corrected view is the one painted.
    */
-  /* eslint-disable react-hooks/set-state-in-effect -- restoring what only the browser knows, once, after hydration: the point of this effect */
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Restore once at hydration. The hash listener handles later navigation.
   useLayoutEffect(() => {
     const hash = readHash(window.location.hash);
+    // biome-ignore lint/nursery/useReactCompiler: Paint the saved browser view as soon as React hydrates.
     setView(fitView(resolveView(hash, readStoredView(readStorage())), run));
     setOpenId(hash.item);
     setHashDetailTab(hash.dtab);
     setRestored(true);
     document.documentElement.removeAttribute(RESTORING_ATTR);
-    /* eslint-disable-next-line react-hooks/exhaustive-deps -- once, on arrival; later address changes are the listener below */
   }, []);
-  /* eslint-enable react-hooks/set-state-in-effect */
 
   useEffect(() => {
     const sync = () => {

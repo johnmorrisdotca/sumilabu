@@ -16,7 +16,7 @@ export function Thumb({ item, size }: { item: Pick<ScorecardItem, "links" | "nam
       <picture className="shrink-0">
         {pic.dark ? <source media="(prefers-color-scheme: dark)" srcSet={pic.dark} /> : null}
         {/* A plain img, not next/image: next/image would fetch the picture through this site's server, which never fetches pictures. */}
-        <img src={pic.light} alt={`${item.name} picture`} width={w} height={40} loading="lazy" decoding="async" referrerPolicy="no-referrer" data-testid="thumb" className="h-10 rounded-md bg-stone-100 object-cover dark:bg-stone-800" style={{ width: w }} />
+        <img src={pic.light} alt={item.name} width={w} height={40} loading="lazy" decoding="async" referrerPolicy="no-referrer" data-testid="thumb" className="h-10 rounded-md bg-stone-100 object-cover dark:bg-stone-800" style={{ width: w }} />
       </picture>
     );
   }
@@ -24,7 +24,7 @@ export function Thumb({ item, size }: { item: Pick<ScorecardItem, "links" | "nam
   return (
     <picture className="block w-full">
       {pic.dark ? <source media="(prefers-color-scheme: dark)" srcSet={pic.dark} /> : null}
-      <img src={pic.light} alt={`${item.name} picture`} width={1200} height={630} loading="lazy" decoding="async" referrerPolicy="no-referrer" data-testid="thumb" className={`aspect-[1200/630] h-auto w-full rounded-xl bg-stone-100 dark:bg-stone-800 ${pic.square ? "object-contain" : "object-cover"}`} />
+      <img src={pic.light} alt={item.name} width={1200} height={630} loading="lazy" decoding="async" referrerPolicy="no-referrer" data-testid="thumb" className={`aspect-[1200/630] h-auto w-full rounded-xl bg-stone-100 dark:bg-stone-800 ${pic.square ? "object-contain" : "object-cover"}`} />
     </picture>
   );
 }

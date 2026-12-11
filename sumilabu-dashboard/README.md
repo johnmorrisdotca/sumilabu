@@ -57,8 +57,39 @@ Open `http://localhost:6500` (Sumilabu's local port block is 6500–6599; overri
 pnpm check
 ```
 
-`AGENTS.md` beside this file is the full guide: setup, tests, conventions,
-schema changes, and how a push becomes a production release.
+`pnpm check` runs Biome lint, strict TypeScript, Vitest with V8 coverage
+floors, and a production build with placeholder database URLs. Use
+`pnpm lint`, `pnpm typecheck`, `pnpm test` or `pnpm test:coverage` for individual checks.
+`AGENTS.md` covers setup, testing, schema changes and the release gate.
+
+## Browser tests
+
+Playwright Chromium checks the sign-in gate, dashboard, scorecard, and package
+map. It compares committed screenshots and runs axe accessibility scans in
+the existing GitHub Actions workflow. The browser suite uses a production
+build, synthetic sessions and its own disposable Postgres on loopback.
+
+After `pnpm check`, install the browser and check that ports 6530 and 6531
+are free. Start the disposable database and wait for `pg_isready` to succeed.
+
+```bash
+pnpm exec playwright install chromium
+lsof -iTCP:6530 -sTCP:LISTEN
+lsof -iTCP:6531 -sTCP:LISTEN
+docker run --detach --rm --name sumilabu-playwright-db \
+  --publish 127.0.0.1:6531:6531 \
+  --env POSTGRES_USER=playwright --env POSTGRES_PASSWORD=playwright \
+  --env POSTGRES_DB=sumilabu_playwright postgres:17-alpine -p 6531
+docker exec sumilabu-playwright-db pg_isready -h 127.0.0.1 -p 6531 -U playwright
+pnpm test:e2e
+docker stop sumilabu-playwright-db
+```
+
+Screenshots use Ubuntu 24.04. On macOS, use `pnpm test:e2e --ignore-snapshots`
+to run the browser interactions and axe checks. On Ubuntu 24.04, run
+`pnpm test:e2e --update-snapshots` to refresh the baselines after a deliberate
+visual change. `pnpm auth:e2e` also exercises the full Google callback and
+sign-out flow against fake Google and a separate throwaway database.
 
 ## Who may use it
 
@@ -270,7 +301,7 @@ curl -sS https://app.sumilabu.com/api/app-telemetry \
 
 **A push to `main` that touches this folder is the release.**
 `.github/workflows/vercel-deploy.yml` runs the gates (`pnpm check`,
-`pnpm build`), pushes the schema to Neon, builds and deploys with the Vercel
+`pnpm test:e2e`), pushes the schema to Neon, builds and deploys with the pinned Vercel
 CLI, makes one smoke request, and removes every deployment but the live one
 and the one before it. The Vercel project (`sumilabu-dashboard`, team
 `spxis-projects-0d6306b4`) has no Git integration on purpose — see

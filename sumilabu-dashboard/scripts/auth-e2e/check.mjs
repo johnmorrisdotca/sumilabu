@@ -10,9 +10,11 @@
  * address each get. Part two drives a headless Chrome (software drawing, no
  * window, no sound) through the real sign-in and takes the pictures.
  */
-import { execFileSync, spawn, spawnSync } from "node:child_process";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { execFileSync, spawnSync } from "node:child_process";
+import { mkdirSync } from "node:fs";
 import { join } from "node:path";
+
+import { chromium, expect } from "@playwright/test";
 
 const env = process.env;
 const BASE = env.E2E_BASE;
@@ -201,128 +203,65 @@ async function httpChecks() {
 }
 
 /* ---------- part two: a real browser, and the pictures ---------- */
-function cdp(wsUrl) {
-  const ws = new WebSocket(wsUrl);
-  let id = 0;
-  const pending = new Map();
-  ws.onmessage = (event) => {
-    const msg = JSON.parse(event.data);
-    if (msg.id && pending.has(msg.id)) {
-      const { resolve, reject } = pending.get(msg.id);
-      pending.delete(msg.id);
-      if (msg.error) reject(new Error(msg.error.message));
-      else resolve(msg.result);
-    }
-  };
-  const ready = new Promise((resolve, reject) => {
-    ws.onopen = resolve;
-    ws.onerror = reject;
-  });
-  return {
-    ready,
-    send: (method, params = {}) =>
-      new Promise((resolve, reject) => {
-        id += 1;
-        pending.set(id, { resolve, reject });
-        ws.send(JSON.stringify({ id, method, params }));
-      }),
-    close: () => ws.close(),
-  };
-}
-
-const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-
 async function browserChecks() {
   mkdirSync(SHOTS, { recursive: true });
-  const port = env.E2E_CHROME_PORT;
-  const chrome = spawn(
-    env.E2E_CHROME,
-    [
-      "--headless=new",
-      "--use-gl=angle",
-      "--use-angle=swiftshader",
-      "--enable-unsafe-swiftshader",
-      "--disable-gpu-compositing",
-      "--mute-audio",
-      "--no-first-run",
-      "--no-default-browser-check",
-      `--remote-debugging-port=${port}`,
-      "--remote-debugging-address=127.0.0.1",
-      `--user-data-dir=${join(SHOTS, ".chrome-profile")}`,
-      "--window-size=1280,900",
-      "about:blank",
-    ],
-    { stdio: "ignore" },
-  );
-  console.log(`chrome pid ${chrome.pid}`);
+  const browser = await chromium.launch({ executablePath: env.E2E_CHROME });
   try {
-    let version = null;
-    for (let i = 0; i < 50 && !version; i += 1) {
-      await pause(200);
-      version = await fetch(`http://127.0.0.1:${port}/json/version`).then((r) => r.json()).catch(() => null);
-    }
-    if (!version) throw new Error("chrome did not start");
-    const target = await fetch(`http://127.0.0.1:${port}/json/new?about:blank`, { method: "PUT" }).then((r) => r.json());
-    const page = cdp(target.webSocketDebuggerUrl);
-    await page.ready;
-    await page.send("Page.enable");
-    await page.send("Runtime.enable");
-    const evaluate = async (expression) => (await page.send("Runtime.evaluate", { expression, returnByValue: true })).result.value;
-    /* The toolbar lives in the layout and survives a client-side move, so a page is known by its own text too. */
-    const waitFor = async (pathPrefix, testId, text = "") => {
-      for (let i = 0; i < 150; i += 1) {
-        const state = await evaluate(
-          `JSON.stringify({ path: location.pathname, ready: document.readyState, found: !!document.querySelector('[data-testid="${testId}"]'), text: document.body.innerText.includes(${JSON.stringify(text)}) })`,
-        ).catch(() => null);
-        if (state) {
-          const s = JSON.parse(state);
-          if (s.path === pathPrefix && s.ready === "complete" && s.found && s.text) return true;
-        }
-        await pause(200);
-      }
-      return false;
-    };
-    const shot = async (name) => {
-      for (let i = 0; i < 25 && !(await evaluate("Array.from(document.images).every((img) => img.complete)")); i += 1) await pause(200);
-      await pause(400);
-      const { data } = await page.send("Page.captureScreenshot", { format: "png" });
-      writeFileSync(join(SHOTS, name), Buffer.from(data, "base64"));
-      console.log(`shot ${join(SHOTS, name)}`);
-    };
-    const desktop = () => page.send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
-    const phone = () => page.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
+    const desktop = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+    const page = await desktop.newPage();
+    const signInButton = page.getByTestId("google-sign-in");
+    const signOutButton = page.getByTestId("sign-out");
+    const toolbar = page.getByTestId("admin-toolbar");
+    const shot = (target, name) => target.screenshot({ path: join(SHOTS, name), animations: "disabled" });
 
-    await desktop();
     await setIdentity({ email: ADMIN, email_verified: true, name: "John Morris" });
-    await page.send("Page.navigate", { url: `${BASE}/packages` });
-    check("browser: a signed-out visit to /packages shows the sign-in", await waitFor("/signin", "google-sign-in"));
-    await shot("01-sign-in.png");
-    await evaluate(`document.querySelector('[data-testid="google-sign-in"]').click()`);
-    check("browser: Sign in with Google lands back on /packages with the toolbar and the scorecard", await waitFor("/packages", "admin-toolbar", "kazoku-ui"));
-    await shot("03-scorecard-with-toolbar.png");
-    await evaluate(`document.querySelector('nav[aria-label="Site"] a[href="/"]').click()`);
-    check("browser: the toolbar's Dashboard link opens / with the seeded device", await waitFor("/", "admin-toolbar", "e2e-secret-device-7"));
-    await shot("02-dashboard-with-toolbar.png");
-    await phone();
-    await page.send("Page.reload");
-    await waitFor("/", "admin-toolbar", "e2e-secret-device-7");
-    const fits = await evaluate(`(() => { const t = document.querySelector('[data-testid="admin-toolbar"]'); const r = t.getBoundingClientRect(); const so = document.querySelector('[data-testid="sign-out"]').getBoundingClientRect(); return r.width <= 390 && so.right <= 390 && so.width > 0; })()`);
-    check("browser: at phone width the toolbar and Sign out fit the screen", fits === true);
-    await shot("05-phone-dashboard.png");
-    await page.send("Page.navigate", { url: `${BASE}/packages` });
-    await waitFor("/packages", "admin-toolbar", "kazoku-ui");
-    await shot("06-phone-scorecard.png");
-    await desktop();
-    await evaluate(`document.querySelector('[data-testid="sign-out"]').click()`);
-    check("browser: Sign out returns to the sign-in", await waitFor("/signin", "google-sign-in"));
-    check("browser: signed out, the sign-in page shows no toolbar", (await evaluate(`!document.querySelector('[data-testid="admin-toolbar"]')`)) === true);
+    await page.goto(`${BASE}/packages`);
+    await expect(page).toHaveURL(/\/signin\?/);
+    await expect(signInButton).toBeVisible();
+    await shot(page, "01-sign-in.png");
+
+    await signInButton.click();
+    await expect(page).toHaveURL(`${BASE}/packages`);
+    await expect(toolbar).toBeVisible();
+    await expect(page.getByRole("button", { name: /kazoku-ui/ }).first()).toBeVisible();
+    await shot(page, "03-scorecard-with-toolbar.png");
+
+    await toolbar.getByRole("link", { name: "Dashboard", exact: true }).click();
+    await expect(page).toHaveURL(`${BASE}/`);
+    await expect(page.getByText(/e2e-secret-device-7/).first()).toBeVisible();
+    await shot(page, "02-dashboard-with-toolbar.png");
+
+    const mobile = await browser.newContext({
+      storageState: await desktop.storageState(),
+      viewport: { width: 390, height: 844 },
+      deviceScaleFactor: 2,
+      isMobile: true,
+      hasTouch: true,
+    });
+    const phone = await mobile.newPage();
+    await phone.goto(`${BASE}/`);
+    await expect(phone.getByText(/e2e-secret-device-7/).first()).toBeVisible();
+    const phoneToolbar = await phone.getByTestId("admin-toolbar").boundingBox();
+    const phoneSignOut = await phone.getByTestId("sign-out").boundingBox();
+    check("browser: at phone width the toolbar and Sign out fit the screen", !!phoneToolbar && phoneToolbar.width <= 390 && !!phoneSignOut && phoneSignOut.x + phoneSignOut.width <= 390 && phoneSignOut.width > 0);
+    await shot(phone, "05-phone-dashboard.png");
+    await phone.goto(`${BASE}/packages`);
+    await expect(phone.getByRole("button", { name: /kazoku-ui/ }).first()).toBeVisible();
+    await shot(phone, "06-phone-scorecard.png");
+    await mobile.close();
+
+    await signOutButton.click();
+    await expect(page).toHaveURL(`${BASE}/signin`);
+    await expect(signInButton).toBeVisible();
+    await expect(toolbar).toHaveCount(0);
+
     await setIdentity({ email: "stranger@gmail.com", email_verified: true, name: "A Stranger" });
-    await evaluate(`document.querySelector('[data-testid="google-sign-in"]').click()`);
-    check("browser: a stranger's Google account lands on Not allowed", await waitFor("/not-allowed", "not-allowed"));
-    await shot("04-not-allowed.png");
-    page.close();
+    await signInButton.click();
+    await expect(page).toHaveURL(/\/not-allowed\?error=AccessDenied$/);
+    await expect(page.getByTestId("not-allowed")).toBeVisible();
+    await shot(page, "04-not-allowed.png");
   } finally {
-    chrome.kill("SIGTERM");
+    await browser.close();
   }
 }
 

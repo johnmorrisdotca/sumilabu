@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/no-explicit-any -- tests change a copy of a typed fixture on purpose */
+// biome-ignore-all lint/suspicious/noExplicitAny: These tests change a copy of a typed fixture.
 import { describe, expect, it } from "vitest";
 
 import {

@@ -766,7 +766,7 @@ export default async function Home({ searchParams }: PageProps) {
             </div>
 
             {chartPoints.length > 0 ? (
-              <svg viewBox={`0 0 ${CHART_WIDTH} ${CHART_HEIGHT}`} className="w-full overflow-visible rounded-2xl bg-stone-950/[0.03] p-2">
+              <svg viewBox={`0 0 ${CHART_WIDTH} ${CHART_HEIGHT}`} role="img" aria-label="Recent free-memory trend" className="w-full overflow-visible rounded-2xl bg-stone-950/[0.03] p-2">
                 <line x1={CHART_PADDING_X} y1={CHART_HEIGHT - CHART_PADDING_Y} x2={CHART_WIDTH - CHART_PADDING_X} y2={CHART_HEIGHT - CHART_PADDING_Y} stroke="#b8a78f" strokeWidth="1" />
                 <line x1={CHART_PADDING_X} y1={CHART_PADDING_Y} x2={CHART_PADDING_X} y2={CHART_HEIGHT - CHART_PADDING_Y} stroke="#b8a78f" strokeWidth="1" />
                 <path d={chartLine} fill="none" stroke="#b33a3a" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" />
@@ -855,7 +855,7 @@ export default async function Home({ searchParams }: PageProps) {
             </div>
 
             <div className="overflow-hidden rounded-2xl border border-stone-200">
-              <div className="grid grid-cols-[1.1fr_0.8fr_0.7fr_1fr] gap-3 bg-stone-100 px-4 py-3 text-xs font-semibold uppercase tracking-[0.16em] text-stone-500">
+              <div className="grid grid-cols-[1.1fr_0.8fr_0.7fr_1fr] gap-3 bg-stone-100 px-4 py-3 text-xs font-semibold uppercase tracking-[0.16em] text-stone-600">
                 <span>Source</span>
                 <span>Event</span>
                 <span>Status</span>

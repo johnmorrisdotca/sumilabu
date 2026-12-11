@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 # The end-to-end run of the page gate and the Google sign-in (SUMILABU-7), on
 # this Mac only: a throwaway Postgres in Docker, a fake Google
-# (fake-google.mjs), `next dev`, then check.mjs (HTTP checks and a headless
-# Chrome that signs in and takes the pictures). Nothing reaches Google, Vercel
+# (fake-google.mjs), `next dev`, then check.mjs (HTTP checks and Playwright
+# Chromium sign-in and screenshots). Nothing reaches Google, Vercel
 # or Neon; every secret is made fresh for the run and thrown away.
 #
 #   bash scripts/auth-e2e/run.sh [<folder for the pictures>]
 #
 # Ports come from Sumilabu's block (6500-6599); override with
-# E2E_WEB_PORT, E2E_PG_PORT, E2E_GOOGLE_PORT, E2E_CHROME_PORT. Stop any
+# E2E_WEB_PORT, E2E_PG_PORT, E2E_GOOGLE_PORT, E2E_PROD_PORT. Stop any
 # `pnpm dev` in this folder first, and run the build gate before, not during.
 # Everything it starts is stopped by its own PID or container name at the end.
 set -euo pipefail
@@ -18,12 +18,10 @@ SHOTS="${1:-${TMPDIR:-/tmp}/sumilabu-auth-e2e}"
 WEB_PORT="${E2E_WEB_PORT:-6510}"
 PG_PORT="${E2E_PG_PORT:-6550}"
 GOOGLE_PORT="${E2E_GOOGLE_PORT:-6551}"
-CHROME_PORT="${E2E_CHROME_PORT:-6552}"
 PROD_PORT="${E2E_PROD_PORT:-6512}"
-CHROME="${E2E_CHROME:-/Applications/Google Chrome.app/Contents/MacOS/Google Chrome}"
 PG_NAME="sumilabu-auth-e2e-pg"
 
-for port in "$WEB_PORT" "$PG_PORT" "$GOOGLE_PORT" "$CHROME_PORT" "$PROD_PORT"; do
+for port in "$WEB_PORT" "$PG_PORT" "$GOOGLE_PORT" "$PROD_PORT"; do
   if lsof -iTCP:"$port" -sTCP:LISTEN >/dev/null 2>&1; then
     echo "port $port is in use; set E2E_*_PORT to free ones in 6500-6599" >&2
     exit 1
@@ -42,7 +40,6 @@ cleanup() {
   [ -n "$PROD_PID" ] && kill "$PROD_PID" 2>/dev/null || true
   [ -n "$GOOGLE_PID" ] && kill "$GOOGLE_PID" 2>/dev/null || true
   docker rm -f "$PG_NAME" >/dev/null 2>&1 || true
-  rm -rf "$SHOTS/.chrome-profile"
 }
 trap cleanup EXIT
 
@@ -98,7 +95,7 @@ curl -sf -o /dev/null -X POST "$BASE/api/v1/scorecard" -H "Authorization: Bearer
 echo "== checks against next dev, with the fake Google"
 DEV_RESULT=0
 E2E_BASE="$BASE" E2E_GOOGLE="http://127.0.0.1:${GOOGLE_PORT}" E2E_PG_CONTAINER="$PG_NAME" E2E_SHOTS="$SHOTS" \
-  E2E_BOARD_TOKEN="$BOARD_TOKEN" E2E_CHROME="$CHROME" E2E_CHROME_PORT="$CHROME_PORT" \
+  E2E_BOARD_TOKEN="$BOARD_TOKEN" \
   node scripts/auth-e2e/check.mjs || DEV_RESULT=$?
 
 # The dev server must be gone before a build in the same folder (AGENTS.md).

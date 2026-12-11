@@ -9,8 +9,7 @@ secrets.py
 firmware/secrets.py
 
 # Generic env files
-.env
-.env.*
+.env*
 
 # Keep example templates commit-able
 !**/.env.example

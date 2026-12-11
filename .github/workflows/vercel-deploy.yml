@@ -30,7 +30,7 @@ defaults:
 
 jobs:
   verify:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: Checkout
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
@@ -54,17 +54,24 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Typecheck, lint, unit tests
+      - name: Lint, typecheck, coverage and build
         run: pnpm check
-
-      # Every page is force-dynamic and the OpenAPI routes are constants, so a
-      # build never opens the database; these placeholders only satisfy Prisma's
-      # URL check at generate time.
-      - name: Build
-        run: pnpm build
         env:
-          DATABASE_URL: postgresql://build:build@localhost:5432/build
-          DIRECT_URL: postgresql://build:build@localhost:5432/build
+          NEXT_TELEMETRY_DISABLED: "1"
+
+      - name: Install Chromium for Playwright
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Start the browser tests' disposable database
+        run: |
+          docker run --detach --rm --name sumilabu-playwright-db \
+            --publish 127.0.0.1:6531:6531 \
+            --env POSTGRES_USER=playwright --env POSTGRES_PASSWORD=playwright \
+            --env POSTGRES_DB=sumilabu_playwright postgres:17-alpine -p 6531
+          timeout 30s bash -c 'until docker exec sumilabu-playwright-db pg_isready -h 127.0.0.1 -p 6531 -U playwright; do sleep 1; done'
+
+      - name: Browser tests, screenshots and axe
+        run: pnpm test:e2e
 
   deploy:
     needs: verify
@@ -96,8 +103,8 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
         env:
-          DATABASE_URL: postgresql://build:build@localhost:5432/build
-          DIRECT_URL: postgresql://build:build@localhost:5432/build
+          DATABASE_URL: postgresql://build:build@127.0.0.1:6531/build
+          DIRECT_URL: postgresql://build:build@127.0.0.1:6531/build
 
       - name: Install Vercel CLI
         run: npm install --global vercel@54.20.1

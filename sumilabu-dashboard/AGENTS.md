@@ -38,15 +38,14 @@ Run every step in order. Do not skip one because the change "is small".
    `REPORTS_CONTRACT.md` in the same commit. A board contract change also
    needs the copies in UmaKuma and Itsutsu, and you tell those sessions
    before you push.
-3. **Run the gate.** Both must exit 0 (read the exit code, not the output):
+3. **Run the gate.** `pnpm check` must exit 0 (read the exit code, not the output):
 
        pnpm check
-       DATABASE_URL=postgresql://build:build@localhost:5432/build \
-       DIRECT_URL=postgresql://build:build@localhost:5432/build pnpm build
 
-   The placeholder URLs are what CI uses; the build never opens a database.
-   Stop any `pnpm dev` in the same folder first, or the build corrupts
-   `.next`.
+   This runs Biome, strict TypeScript, Vitest with coverage floors and a
+   production build with placeholder database URLs. Stop any `pnpm dev` in
+   the same folder first, or the build corrupts `.next`. CI also runs the
+   Playwright browser gate on ports 6530 and 6531 before deploy (see Testing).
 4. **Schema change only** (`prisma/schema.prisma` changed). Additive only: a
    nullable or defaulted column, a new table or index. Never rename or drop.
    1. Save the SQL as `prisma/manual-migrations/YYYYMMDD_name.sql`.
@@ -158,16 +157,16 @@ public — no secret ever goes in a file here, an example or a test.
 
 - Next.js 16 (App Router), React 19, TypeScript 5, Tailwind v4, Zod 4.
 - Prisma 6 on Neon Postgres. Schema applied with `db push` (no migrations dir).
-- Vitest 5 for unit and route tests.
+- Biome 2 for lint. Vitest 5 with V8 coverage for unit, route and component
+  tests. Playwright Chromium for browser tests, screenshots and axe scans.
 - Node 24.x, **pnpm** (never npm/yarn; `packageManager` is pinned in `package.json`).
 - Vercel team `spxis-projects-0d6306b4`, project `sumilabu-dashboard`, Hobby
   plan shared with itsutsu, umakuma, wazadb and ridemuseum — its limits are
   account-wide, and this project's waste is everybody's.
 - Sumilabu's local port block is **6500–6599** (`~/.claude/CLAUDE.md`, "Local
   ports"): 6500 is the dev server, a worktree takes the next free port up
-  from 6501. Local Postgres containers are numbered separately in that same
-  file and Sumilabu has none yet — check there for the next free one, rather
-  than assuming a number here, before adding one.
+  from 6501. The Playwright gate uses 6530 for Next and 6531 for its disposable
+  Postgres. Check both ports before a local run.
 
 # Scripts
 
@@ -175,9 +174,11 @@ public — no secret ever goes in a file here, an example or a test.
 |---|---|
 | Dev server (`http://localhost:6500`, override with `WEB_PORT`) | `pnpm dev` |
 | Typecheck | `pnpm typecheck` |
-| Lint | `pnpm lint` |
-| Unit and route tests | `pnpm test` |
-| **All gates** (what CI runs before it builds) | `pnpm check` |
+| Biome lint | `pnpm lint` |
+| Vitest unit, route and component tests | `pnpm test` |
+| Vitest with coverage floors | `pnpm test:coverage` |
+| Playwright browser tests, screenshots and axe | `pnpm test:e2e` |
+| **Local gate** (lint, typecheck, coverage and build) | `pnpm check` |
 | Production build | `pnpm build` |
 | Apply `schema.prisma` to the database in `.env` (Prisma's CLI reads `.env`, never `.env.local`) | `pnpm db:push` |
 | What the database in `DIRECT_URL` lacks vs `schema.prisma` (SQL; empty = in sync). Read-only; the URL must be exported in the shell (`set -a; . ./.env; set +a`) | `pnpm db:drift` |
@@ -185,12 +186,15 @@ public — no secret ever goes in a file here, an example or a test.
 | Remove superseded Vercel deployments (`--dry-run` to list) | `pnpm deploy:prune` |
 | Server function sizes against their limits, after a `vercel build` (`--record` to rewrite the baseline) | `pnpm functions:size` |
 
-Run `pnpm check` before every commit. It is the same three gates the deploy
-workflow runs, so a red push is a red push you could have seen locally.
+Run `pnpm check` before every commit. The deploy workflow runs the same gate
+and then `pnpm test:e2e` against its build.
 
 # Getting up and running
 
-1. `pnpm install`. Its `postinstall` runs `prisma generate`. **Until it has
+1. `pnpm install`. The pinned pnpm holds new dependency releases for seven
+   days, except the `@johnmorrisdotca` scope. It rejects unreviewed dependency
+   build scripts. The Prisma engines package is allowed to fetch its binaries,
+   and this workspace's `postinstall` runs `prisma generate`. **Until it has
    run, `tsc` reports `Property 'boardTicket' does not exist on type
    'PrismaClient'` and `Cannot find module 'vitest'`.** Those are not bugs in
    the code; a fresh clone or a worktree that skipped install looks exactly
@@ -325,8 +329,8 @@ Since then:
   that puts the Google client and the session key in the keychain and on
   Vercel production. `scripts/auth-e2e/` (`pnpm auth:e2e`) — the local
   end-to-end run: throwaway Postgres in Docker, a fake Google, `next dev`,
-  then a production build with `next start`, and a headless Chrome that
-  signs in and takes pictures.
+  then a production build with `next start`, and Playwright Chromium for
+  Google sign-in and desktop and phone screenshots.
 - `scripts/prune-telemetry.mjs` (`pnpm db:prune-telemetry`) — retention:
   AppTelemetryEvent 14 days, DeviceEvent 30. A dry run unless `--apply`;
   it never touches the board, reports, devices or sources.
@@ -378,8 +382,10 @@ Since then:
 
 # Testing
 
-`pnpm test` runs vitest over `src/**/*.test.ts` in a node environment. Three
-kinds, and a feature ships with the ones that apply, beside the code:
+`pnpm test` runs Vitest over tests beside the code (`src/**/*.test.ts` and
+`src/**/*.test.tsx`) and `next.config.test.ts`. Unit and route tests run in
+Node. React Testing Library and MSW exercise component interactions and
+API responses in jsdom.
 
 - **Pure rules** — `lib/board/rules.test.ts` is the board gate (invariant 10):
   every status, move, cap and vocabulary word the contract names, asserted.
@@ -393,11 +399,21 @@ kinds, and a feature ships with the ones that apply, beside the code:
   throwaway database to run the same cases against Postgres; the projects
   are the `-dev` ones, so even that never touches a real board.
 - **Auth** — `lib/board/auth.test.ts` and `api/v1/projects/projects.test.ts`,
-  with `vi.stubEnv` for the token maps.
+  with `vi.stubEnv` for the token maps. `components/auth/auth-buttons.test.tsx`
+  exercises the browser's sign-in and sign-out requests with MSW.
+- **Components** — `components/scorecard/scorecard-interaction.test.tsx`
+  covers empty and error states, search, view restoration and the ordering
+  and rollback of favourite saves.
 
-Coverage tooling is not installed; when you add a branch, add the test that
-walks it. The PATCH move outcomes (`illegal`, `held`) had no route test until
-2026-09-22 despite being the contract's whole point.
+`pnpm test:coverage` checks the V8 floors in `vitest.config.mts` and writes
+the report to `coverage/`. The floors round measured lines, branches,
+functions and statements down to whole percentages and may only rise.
+
+`pnpm test:e2e` uses the production build, a disposable loopback Postgres and
+synthetic session cookies. It checks page access, the public API headers,
+the scorecard upload, axe violations and Chromium screenshots. Follow the
+README to run it locally. Update the committed screenshot baselines on
+Ubuntu 24.04 with `pnpm test:e2e --update-snapshots` and review the image diffs.
 
 # Building a feature
 
@@ -516,7 +532,7 @@ walks it. The PATCH move outcomes (`illegal`, `held`) had no route test until
   Concretely, beyond batching: retry a flaky run with `gh run rerun <id>
   --failed`, never a new push (a new push is a new deployment; a rerun is
   free); don't add a second workflow that re-runs `verify`'s checks (`pnpm
-  check`, `pnpm build`) under another name — one workflow, `vercel-deploy.yml`,
+  check`, `pnpm test:e2e`) under another name — one workflow, `vercel-deploy.yml`,
   is both the gate and the release, and a duplicate only burns minutes on
   work already done.
 - Work is committed in a worktree branch and pushed straight to `main`
@@ -531,7 +547,7 @@ walks it. The PATCH move outcomes (`illegal`, `held`) had no route test until
 
 **Pushing to `main` is the release.** `.github/workflows/vercel-deploy.yml`
 runs on every push to `main` that touches `sumilabu-dashboard/**` (and on
-`workflow_dispatch`): `verify` (`pnpm check`, `pnpm build`) then `deploy`
+`workflow_dispatch` on `main`): `verify` (`pnpm check`, `pnpm test:e2e`) then `deploy`
 (`vercel pull` → push schema → `vercel build --prod` → function sizes →
 `vercel deploy --prebuilt --prod` → one smoke request → prune deployments). The Vercel
 project has **no Git integration, on purpose**: a Git integration deploys
@@ -662,7 +678,6 @@ with `scripts/check-function-sizes.mjs` (stat only, about a tenth of a second).
 
 - `tsc` errors about `boardTicket`, `boardSetting` or `vitest` — run
   `pnpm install` (see "Getting up and running").
-- vitest's warning that `vitest.config.ts` is ESM loaded as CommonJS — harmless.
 - A route test answering 404 for a ticket you just created — the projects are
   `itsutsu-dev` and `umakuma-dev` and `beforeEach` deletes their rows; create
   inside the test.

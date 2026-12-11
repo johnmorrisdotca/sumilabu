@@ -1,3 +1,9 @@
+minimumReleaseAge: 10080
+minimumReleaseAgeExclude: ['@johnmorrisdotca/*']
+strictDepBuilds: true
+onlyBuiltDependencies:
+  - '@prisma/engines'
 ignoredBuiltDependencies:
+  - '@prisma/client'
+  - prisma
   - sharp
-  - unrs-resolver

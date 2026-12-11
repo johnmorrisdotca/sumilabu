@@ -30,6 +30,7 @@ export default async function PackagesPage() {
   const [data, favourites] = await Promise.all([getScorecard(), loadFavourites()]);
   return (
     <div className="min-h-screen bg-[linear-gradient(180deg,#f5f0e8_0%,#ece6dc_52%,#e1d8cb_100%)] text-stone-900 dark:bg-[linear-gradient(180deg,#1c1917_0%,#171412_60%,#0c0a09_100%)] dark:text-stone-100 print:bg-white">
+      {/* biome-ignore lint/security/noDangerouslySetInnerHtml: The fixed script restores the view before hydration. It contains no user data. */}
       <script dangerouslySetInnerHTML={{ __html: RESTORE_SCRIPT }} />
       <main className="mx-auto max-w-[110rem] p-4 md:p-8">
         <header className="mb-3">

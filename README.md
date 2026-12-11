@@ -8,6 +8,10 @@ This repository contains:
 Agents and anyone changing the site: read `AGENTS.md`, then "Making a change
 and shipping it" in `sumilabu-dashboard/AGENTS.md`.
 
+In `sumilabu-dashboard/`, `pnpm check` runs Biome lint, TypeScript, Vitest
+with coverage floors and a production build. CI also runs Playwright with
+screenshots and axe. The local browser commands are in the [dashboard README](sumilabu-dashboard/README.md#browser-tests).
+
 The firmware app supports per-device profiles using `secrets.py`:
 
 - `DEVICE_PROFILE="dual"` for local/remote dual clocks (7.3 default)

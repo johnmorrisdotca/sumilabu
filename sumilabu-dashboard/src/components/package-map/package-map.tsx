@@ -35,7 +35,7 @@ export function PackageMap({ doc, favourites }: { doc: Scorecard; favourites: re
     <div className="grid grid-cols-[minmax(0,1fr)] gap-4" data-testid="package-map">
       <div className="relative rounded-2xl border border-stone-300/80 bg-white/90 p-2 shadow-sm dark:border-stone-700 dark:bg-stone-900/90">
         <div className="overflow-auto">
-          <svg viewBox={`0 0 ${layout.width} ${layout.height}`} className="h-auto w-full min-w-[900px]" role="img" aria-labelledby="map-title map-desc">
+          <svg viewBox={`0 0 ${layout.width} ${layout.height}`} className="h-auto w-full min-w-[900px]" role="group" aria-labelledby="map-title" aria-describedby="map-desc">
             <title id="map-title">The package families and the apps that use them</title>
             <desc id="map-desc">
               {layout.groups.map((g) => `${g.label}: ${g.count} packages.`).join(" ")} {layout.links.length} run-time links between packages, {layout.links.filter((l) => l.optional).length} of them optional. The tables in the next tabs say the same in words.
@@ -88,18 +88,23 @@ export function PackageMap({ doc, favourites }: { doc: Scorecard; favourites: re
             {layout.pills.map((p) => {
               const st = styleOf(p.group);
               const fav = favs.has(p.id);
+              const encodedId = encodeURIComponent(p.id);
+              const descriptionId = `map-pill-description-${encodedId}`;
               const textX = p.x + p.w / 2 - (p.letters.length * 11) / 2 + (fav ? 6 : 0);
               return (
                 <a
                   key={p.id}
-                  href={`/packages#item=${encodeURIComponent(p.id)}`}
-                  aria-label={`${p.id}${fav ? ", favourite" : ""}${p.letters.length ? `, used by app ${p.letters.join(" and ")}` : ""}${p.unused ? ", no app uses it yet" : ""}: open its scorecard`}
+                  href={`/packages#item=${encodedId}`}
+                  aria-describedby={descriptionId}
                   onMouseEnter={() => setHover(p.id)}
                   onFocus={() => setHover(p.id)}
                   onMouseLeave={() => setHover((h) => (h === p.id ? null : h))}
                   className="outline-none [&:focus-visible>rect]:stroke-sky-600 [&:focus-visible>rect]:stroke-[3]"
                   data-map-pill={p.id}
                 >
+                  <desc id={descriptionId}>
+                    {fav ? "Favourite. " : ""}{p.letters.length ? `Used by app ${p.letters.join(" and ")}. ` : ""}{p.unused ? "No app uses it yet. " : ""}Open its scorecard.
+                  </desc>
                   <rect x={p.x} y={p.y} width={p.w} height={p.h} rx={p.h / 2} className={p.hub ? "fill-sky-100 stroke-sky-600 dark:fill-sky-900 dark:stroke-sky-400" : st.pill} strokeWidth={p.hub ? 2.5 : 1.25} strokeDasharray={p.unused ? "4 3" : undefined} />
                   {fav ? (
                     <g transform={`translate(${p.x + 9} ${p.y + p.h / 2 - 6}) scale(0.5)`} data-map-heart>
@@ -112,7 +117,7 @@ export function PackageMap({ doc, favourites }: { doc: Scorecard; favourites: re
                   {p.letters.map((letter, i) => {
                     const cx = p.x + p.w - 14 - (p.letters.length - 1 - i) * 21;
                     return (
-                      <g key={letter}>
+                      <g key={letter} aria-hidden>
                         <circle cx={cx} cy={p.y + p.h / 2} r="9" className="fill-white/90 stroke-stone-400 dark:fill-stone-900 dark:stroke-stone-500" />
                         <text x={cx} y={p.y + p.h / 2 + 3.5} textAnchor="middle" className="fill-stone-700 text-[10px] font-semibold dark:fill-stone-200">{letter}</text>
                       </g>
@@ -149,7 +154,7 @@ export function PackageMap({ doc, favourites }: { doc: Scorecard; favourites: re
       </div>
 
       <section aria-labelledby="libs-title">
-        <h3 id="libs-title" className="mb-2 text-sm font-semibold">Outside libraries they pull in <span className="font-normal text-stone-500 dark:text-stone-400">(dot = the family that needs it)</span></h3>
+        <h2 id="libs-title" className="mb-2 text-sm font-semibold">Outside libraries they pull in <span className="font-normal text-stone-600 dark:text-stone-400">(dot = the family that needs it)</span></h2>
         <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4" data-testid="library-cards">
           {libraries.map((lib) => (
             <li key={lib.name} className="rounded-xl border border-stone-300/80 bg-white/90 px-3 py-2 dark:border-stone-700 dark:bg-stone-900/90">

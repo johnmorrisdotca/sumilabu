@@ -2,7 +2,7 @@
   "name": "sumilabu-dashboard",
   "version": "0.1.0",
   "private": true,
-  "packageManager": "pnpm@10.33.0",
+  "packageManager": "pnpm@10.34.10",
   "engines": {
     "node": "24.x"
   },
@@ -10,10 +10,12 @@
     "dev": "next dev -p ${WEB_PORT:-6500}",
     "build": "next build",
     "start": "next start -p ${WEB_PORT:-6500}",
-    "lint": "eslint",
+    "lint": "biome lint",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "check": "pnpm typecheck && pnpm lint && pnpm test",
+    "test:coverage": "vitest run --coverage",
+    "test:e2e": "playwright test",
+    "check": "pnpm lint && pnpm typecheck && pnpm test:coverage && DATABASE_URL=postgresql://build:build@127.0.0.1:6531/build DIRECT_URL=postgresql://build:build@127.0.0.1:6531/build pnpm build",
     "postinstall": "prisma generate",
     "db:push": "prisma db push",
     "db:drift": "prisma migrate diff --from-url \"$DIRECT_URL\" --to-schema-datamodel prisma/schema.prisma --script",
@@ -34,15 +36,22 @@
     "zod": "^4.3.6"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@biomejs/biome": "2.6.10",
+    "@playwright/test": "1.65.2",
     "@tailwindcss/postcss": "^4",
-    "@types/node": "^20",
+    "@testing-library/dom": "10.4.2",
+    "@testing-library/react": "16.3.3",
+    "@testing-library/user-event": "14.6.14",
+    "@types/node": "^24.19.4",
     "@types/react": "^19",
     "@types/react-dom": "^19",
-    "eslint": "^9",
-    "eslint-config-next": "16.4.6",
+    "@vitest/coverage-v8": "5.1.2",
+    "jsdom": "31.0.1",
+    "msw": "3.0.8",
     "prisma": "^6.19.3",
     "tailwindcss": "^4",
     "typescript": "^5",
-    "vitest": "^5.0.0"
+    "vitest": "5.1.2"
   }
 }

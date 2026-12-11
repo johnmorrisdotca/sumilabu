@@ -71,7 +71,9 @@ export function ranksByOverall(items: readonly ScorecardItem[]): Map<string, num
   const scored = items.map((i) => ({ id: i.id, v: overallValue(i) })).filter((x): x is { id: string; v: number } => typeof x.v === "number");
   scored.sort((a, b) => b.v - a.v);
   const ranks = new Map<string, number>();
-  scored.forEach((x, i) => ranks.set(x.id, i > 0 && scored[i - 1].v === x.v ? (ranks.get(scored[i - 1].id) as number) : i + 1));
+  scored.forEach((x, i) => {
+    ranks.set(x.id, i > 0 && scored[i - 1].v === x.v ? (ranks.get(scored[i - 1].id) as number) : i + 1);
+  });
   return ranks;
 }
 

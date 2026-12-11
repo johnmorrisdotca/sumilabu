@@ -95,7 +95,7 @@ export function ScorecardTable({ items, columns, sortKey, sortDir, onSort, onOpe
         key={key}
         scope="col"
         aria-sort={active ? (sortDir === "asc" ? "ascending" : "descending") : "none"}
-        className={`px-1 py-2 text-[11px] font-semibold uppercase tracking-[0.04em] text-stone-500 dark:text-stone-400 ${align === "center" ? "text-center" : "text-left"} ${pinned ? "sticky right-0 z-10 border-l border-stone-300/80 dark:border-stone-700 bg-stone-100 dark:bg-stone-800" : ""}`}
+        className={`px-1 py-2 text-[11px] font-semibold uppercase tracking-[0.04em] text-stone-600 dark:text-stone-400 ${align === "center" ? "text-center" : "text-left"} ${pinned ? "sticky right-0 z-10 border-l border-stone-300/80 dark:border-stone-700 bg-stone-100 dark:bg-stone-800" : ""}`}
       >
         <button
           type="button"
@@ -119,7 +119,7 @@ export function ScorecardTable({ items, columns, sortKey, sortDir, onSort, onOpe
       <table className="w-full min-w-[1000px] border-collapse text-sm print:min-w-0 print:text-[9px]">
         <thead className="border-b border-stone-300/80 dark:border-stone-700 bg-stone-100/90 dark:bg-stone-800">
           <tr>
-            <th scope="col" aria-sort={sortKey === "name" ? (sortDir === "asc" ? "ascending" : "descending") : "none"} className="sticky left-0 z-10 bg-stone-100 dark:bg-stone-800 px-1 py-2 text-left text-[11px] font-semibold uppercase tracking-[0.04em] text-stone-500 dark:text-stone-400">
+            <th scope="col" aria-sort={sortKey === "name" ? (sortDir === "asc" ? "ascending" : "descending") : "none"} className="sticky left-0 z-10 bg-stone-100 dark:bg-stone-800 px-1 py-2 text-left text-[11px] font-semibold uppercase tracking-[0.04em] text-stone-600 dark:text-stone-400">
               <button
                 type="button"
                 onClick={() => onSort("name", sortKey === "name" && sortDir === "asc" ? "desc" : "asc")}

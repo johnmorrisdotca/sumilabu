@@ -6,6 +6,10 @@ A push to `main` that touches `sumilabu-dashboard/**` is a production deploy,
 and `api.sumilabu.com` is the ticket board UmaKuma and Itsutsu release
 through.
 
+In `sumilabu-dashboard/`, run `pnpm check` for Biome, strict TypeScript,
+Vitest coverage floors and the production build. CI then runs Playwright
+with screenshots and axe (`pnpm test:e2e`).
+
 Two things live here, with different tools and different deploy paths:
 
 | Folder | What | Deploys by | Guide |
